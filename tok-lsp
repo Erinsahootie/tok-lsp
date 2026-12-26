@@ -1,0 +1,3 @@
+#!/bin/sh
+# tok-lsp launcher
+exec python3 "$(dirname "$0")/tok_lsp.py" "$@"

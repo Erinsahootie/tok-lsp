@@ -1,0 +1,8 @@
+// demo.tok — try hover/completion/definition on this file
+fn add(a:i64, b:i64) -> i64 {
+  ret a + b
+}
+fn main() !io {
+  print(add(2, 3))
+  print("\n")
+}
