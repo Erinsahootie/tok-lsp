@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+- Fix diagnostics test on a clean clone without a sibling tokc:
+  exercise the fallback delimiter checker there instead of
+  expecting compiler errors. Published to
+  https://github.com/Erinsahootie/tok-lsp
+
 ## 0.1.1
 - Fix documentSymbol ranges so selectionRange is contained in range
   (VS Code rejected one-line declarations); fields/variants on later

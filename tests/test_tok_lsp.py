@@ -75,9 +75,18 @@ fn one() -> i64 { ret 1 }
 
     def test_diagnostics_good_and_bad(self):
         self.assertEqual(tok_lsp.diagnostics(URI, SRC), [])
-        bad = tok_lsp.diagnostics(URI, "fn main() !io {\n  print(nope)\n}\n")
-        self.assertTrue(bad and bad[0]["severity"] == 1)
-        self.assertEqual(bad[0]["range"]["start"]["line"], 1)
+        if tok_lsp.load_tokc() is not None:
+            # Real compiler present: undefined name is a tokc error.
+            bad = tok_lsp.diagnostics(URI, "fn main() !io {\n  print(nope)\n}\n")
+            self.assertTrue(bad and bad[0]["severity"] == 1)
+            self.assertEqual(bad[0]["source"], "tokc")
+            self.assertEqual(bad[0]["range"]["start"]["line"], 1)
+        else:
+            # Clean clone without tokc: fallback checker catches
+            # unbalanced delimiters and labels itself tok-lsp.
+            bad = tok_lsp.diagnostics(URI, "fn main() !io {\n  print(1)\n")
+            self.assertTrue(bad and bad[0]["severity"] == 1)
+            self.assertEqual(bad[0]["source"], "tok-lsp")
 
     def test_apply_change(self):
         text = "abc\ndef\n"

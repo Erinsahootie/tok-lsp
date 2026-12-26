@@ -16,7 +16,7 @@ import re
 import sys
 from urllib.parse import unquote, urlparse
 
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 
 KEYWORDS = {
     "fn": "Declare a function: `fn name(a:i64) -> i64 { ... }`",

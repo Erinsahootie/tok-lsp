@@ -5,7 +5,7 @@ Prerequisites before submitting:
 
 1. ~~Public GitHub repo~~ Done 2026-12-25: Erin created
    `Erinsahootie/tok-lsp` and this code, README and LICENSE were
-   pushed to `main` (v0.1.1).
+   pushed to `main` (v0.1.2).
 2. Confirm the row's repository link resolves and the server runs
    from a clean clone (`python3 tok_lsp.py --version`) — verified
    from the pushed tree before this draft is used.
@@ -53,5 +53,5 @@ programming language (https://github.com/Erinsahootie/tok-lang).
 - There is no registration form or account at Microsoft for this;
   the implementers list is a community-edited markdown table and a
   pull request is the registration.
-- Keep the claim honest: v0.1.1, features as listed in the README,
+- Keep the claim honest: v0.1.2, features as listed in the README,
   no rename/semantic-tokens/signature-help yet.

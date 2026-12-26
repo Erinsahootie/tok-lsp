@@ -6,7 +6,7 @@ Any LSP editor — VS Code, Neovim, Emacs, Pulsar/Atom, RustyIDE —
 gets Tok support by talking to this one server. That is the whole
 point of LSP: one server per language, every editor reuses it.
 
-**Version 0.1.1.** Python 3 standard library only, no dependencies.
+**Version 0.1.2.** Python 3 standard library only, no dependencies.
 GPL-3.0-or-later (see `LICENSE`).
 
 ## Features
