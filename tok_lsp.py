@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # tok-lsp — Language Server Protocol server for Tok.
-# Copyright (C) 2026 Erin and contributors
+# Copyright (C) 2026 Swirlbase Software
 # GPL-3.0-or-later. See LICENSE.
 """LSP over stdio (JSON-RPC, Content-Length framing), stdlib only.
 
@@ -76,6 +76,7 @@ CKIND = {"keyword": 14, "fn": 3, "builtin": 3, "struct": 22, "enum": 13,
          "global": 6, "type": 25}
 
 
+# Convert a file:// URI to a filesystem path; pass other URIs through.
 def uri_to_path(uri):
     if uri.startswith("file://"):
         return unquote(urlparse(uri).path)
@@ -112,11 +113,13 @@ class Symbol:
     __slots__ = ("name", "kind", "line", "col", "detail", "doc", "children",
                  "end_line", "end_col")
 
+    # Store the symbol fields; children and end position start empty/at the name.
     def __init__(self, name, kind, line, col, detail="", doc=""):
         self.name, self.kind, self.line, self.col = name, kind, line, col
         self.detail, self.doc, self.children, self.end_line = detail, doc, [], line
         self.end_col = col + len(name)
 
+    # Full LSP range for the symbol, containing the selection range.
     def range(self):
         # VS Code rejects a DocumentSymbol whose selectionRange is not
         # contained in range.  In particular, a one-line declaration must
@@ -126,16 +129,19 @@ class Symbol:
         return {"start": {"line": self.line, "character": 0},
                 "end": {"line": end[0], "character": end[1]}}
 
+    # LSP range covering just the symbol name.
     def sel_range(self):
         return {"start": {"line": self.line, "character": self.col},
                 "end": {"line": self.line, "character": self.col + len(self.name)}}
 
+    # Serialise the symbol (and children) as an LSP DocumentSymbol.
     def to_lsp(self):
         return {"name": self.name, "detail": self.detail, "kind": KIND[self.kind],
                 "range": self.range(), "selectionRange": self.sel_range(),
                 "children": [c.to_lsp() for c in self.children]}
 
 
+# Collect the // comment block directly above a declaration as its doc text.
 def doc_comment(lines, idx):
     docs = []
     j = idx - 1
@@ -145,6 +151,7 @@ def doc_comment(lines, idx):
     return "\n".join(reversed(docs))
 
 
+# Parse top-level functions, structs, enums and globals into Symbols.
 def parse_symbols(text):
     lines = text.split("\n")
     symbols = []
@@ -211,6 +218,7 @@ def parse_symbols(text):
     return symbols
 
 
+# Line index where the brace block starting at `start` closes.
 def block_end(lines, start):
     depth, seen = 0, False
     for i in range(start, len(lines)):
@@ -250,6 +258,7 @@ _tokc = None
 _tokc_tried = False
 
 
+# Find and load the real Tok compiler once, for diagnostics; None if absent.
 def load_tokc():
     global _tokc, _tokc_tried
     if _tokc_tried:
@@ -274,6 +283,7 @@ def load_tokc():
     return None
 
 
+# LSP diagnostics for a document: compiler errors, else a delimiter fallback.
 def diagnostics(uri, text):
     tokc = load_tokc()
     if tokc is not None:
@@ -320,6 +330,7 @@ def diagnostics(uri, text):
 
 
 # ---------------------------------------------------------------- formatting
+# Re-indent Tok source by brace depth; returns the formatted text.
 def format_text(text, tab_size=2):
     indent_unit = " " * max(1, tab_size)
     out, depth = [], 0
@@ -345,27 +356,33 @@ def format_text(text, tab_size=2):
 
 # ---------------------------------------------------------------- server
 class Server:
+    # Initialise server state: stdio streams, open documents, shutdown flag.
     def __init__(self, rfile, wfile):
         self.rfile, self.wfile = rfile, wfile
         self.docs = {}          # uri -> text
         self.shutdown = False
         self.root = None
 
+    # Write one JSON-RPC message with Content-Length framing to the client.
     def send(self, obj):
         body = json.dumps(obj).encode()
         self.wfile.write(b"Content-Length: %d\r\n\r\n" % len(body) + body)
         self.wfile.flush()
 
+    # Send a JSON-RPC result reply for request `rid`.
     def reply(self, rid, result):
         self.send({"jsonrpc": "2.0", "id": rid, "result": result})
 
+    # Send a JSON-RPC notification (no reply expected) to the client.
     def notify(self, method, params):
         self.send({"jsonrpc": "2.0", "method": method, "params": params})
 
+    # Publish current diagnostics for an open document to the editor.
     def publish(self, uri):
         self.notify("textDocument/publishDiagnostics",
                     {"uri": uri, "diagnostics": diagnostics(uri, self.docs.get(uri, ""))})
 
+    # Read one Content-Length-framed JSON-RPC message; None at end of input.
     def read_msg(self):
         length = None
         while True:
@@ -381,6 +398,7 @@ class Server:
             return None
         return json.loads(self.rfile.read(length))
 
+    # Main server loop: read requests, dispatch, reply, until exit/EOF.
     def run(self):
         while True:
             msg = self.read_msg()
@@ -400,6 +418,7 @@ class Server:
             if rid is not None:
                 self.reply(rid, result)
 
+    # Resolve a request's document URI to (uri, text), loading from disk if needed.
     def doc(self, params):
         uri = params.get("textDocument", {}).get("uri", "")
         if uri not in self.docs:
@@ -411,6 +430,7 @@ class Server:
                 self.docs[uri] = ""
         return uri, self.docs[uri]
 
+    # Identifier at an LSP position, with its start/end columns on that line.
     def word_at(self, text, pos):
         lines = text.split("\n")
         line = lines[pos["line"]] if pos["line"] < len(lines) else ""
@@ -423,6 +443,7 @@ class Server:
             end += 1
         return line[start:end], start, end
 
+    # Dispatch one LSP method; returns (result, is_exit) for the main loop.
     def handle(self, method, params):
         if method == "initialize":
             self.root = params.get("rootUri")
@@ -502,6 +523,7 @@ class Server:
                      "newText": formatted}], False
         return None, False  # unknown request: null result, keep serving
 
+    # Completion items: keywords, types, builtins, symbols and locals.
     def completion(self, text):
         items = []
         for name, doc in KEYWORDS.items():
@@ -529,6 +551,7 @@ class Server:
                       "insertTextFormat": 2})
         return {"isIncomplete": False, "items": items}
 
+    # Hover markdown for the word at a position, or None if unknown.
     def hover(self, text, pos):
         word, start, end = self.word_at(text, pos)
         if not word:
@@ -560,6 +583,7 @@ class Server:
                                  "value": f"```tok\n{defs[word][2]}\n```"}, "range": rng}
         return None
 
+    # Go-to-definition location for the word at a position, incl. used modules.
     def definition(self, uri, text, pos):
         word, _, _ = self.word_at(text, pos)
         if not word:
@@ -587,6 +611,7 @@ class Server:
                     return {"uri": "file://" + path, "range": s.sel_range()}
         return None
 
+    # All whole-word occurrences of the word at a position in the document.
     def references(self, uri, text, pos):
         word, _, _ = self.word_at(text, pos)
         if not word:
@@ -600,6 +625,7 @@ class Server:
                     "end": {"line": i, "character": m.end()}}})
         return out
 
+    # Open-document symbols whose name matches the workspace query.
     def workspace_symbols(self, query):
         out = []
         for uri, text in list(self.docs.items()):
@@ -610,16 +636,19 @@ class Server:
         return out
 
 
+# Apply one ranged incremental text change to a document.
 def apply_change(text, change):
     rng, new = change["range"], change.get("text", "")
     lines = text.split("\n")
 
+    # Absolute character offset of an LSP (line, character) position.
     def offset(p):
         return sum(len(l) + 1 for l in lines[: p["line"]]) + p["character"]
 
     return text[: offset(rng["start"])] + new + text[offset(rng["end"]):]
 
 
+# Entry point: --version/--help, else serve LSP over stdio.
 def main(argv):
     if "--version" in argv:
         print(f"tok-lsp {VERSION}")

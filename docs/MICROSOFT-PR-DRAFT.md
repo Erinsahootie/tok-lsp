@@ -1,15 +1,15 @@
 # Microsoft LSP implementers list — PR draft (NOT submitted)
 
-Status: **draft only.** Do not submit without Erin's explicit word.
+Status: **draft only.** Do not submit without the maintainer's explicit word.
 Prerequisites before submitting:
 
-1. ~~Public GitHub repo~~ Done 2026-12-25: Erin created
-   `Erinsahootie/tok-lsp` and this code, README and LICENSE were
+1. ~~Public GitHub repo~~ Done 2026-12-25: Created
+   `<owner>/tok-lsp` and this code, README and LICENSE were
    pushed to `main` (v0.1.2).
 2. Confirm the row's repository link resolves and the server runs
    from a clean clone (`python3 tok_lsp.py --version`) — verified
    from the pushed tree before this draft is used.
-3. Erin's go-ahead on the exact row text below.
+3. the maintainer's go-ahead on the exact row text below.
 
 ## Where it goes
 
@@ -23,10 +23,10 @@ name (Tok, among the T entries).
 ## Row to add
 
 ```markdown
-| Tok | Erin Skinner (Erinsahootie) | [tok-lsp](https://github.com/Erinsahootie/tok-lsp) | Python |
+| Tok | the project maintainer | [tok-lsp](https://github.com/Erinsahootie/tok-lsp) | Python |
 ```
 
-Adjust the maintainer cell to whatever name/handle Erin wants public.
+Adjust the maintainer cell to whatever name/handle The maintainer wants public.
 
 ## PR title
 

@@ -91,4 +91,4 @@ The official LSP implementers list lives at
 and is edited by pull request against
 `microsoft/language-server-protocol`. A ready-to-send PR draft is in
 [`docs/MICROSOFT-PR-DRAFT.md`](docs/MICROSOFT-PR-DRAFT.md) — drafted,
-**not submitted**; that needs Erin's word and a public repo first.
+**not submitted**; that needs the maintainer's word and a public repo first.
